@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HAMPTER Hub",
+  "version": "0.1.0",
+  "identifier": "com.hampter.hub",
+  "build": {
+    "beforeDevCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File ./dev-core.ps1",
+    "beforeBuildCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File ./build-core.ps1",
+    "devUrl": "http://127.0.0.1:8084",
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "HAMPTER Hub",
+        "width": 1280,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 700
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": [
+      "../../HAMPTER-CORE_SERVER-main/HAMPTER-CORE_SERVER-main",
+      "../../hampter-core-rs/target/release/hampter.exe",
+      "../../hampter-core-rs/target/release/hampter-core-rs.exe",
+      "../../hampter-core-rs/target/release/hampter-cli.exe",
+      "../../hampter-core-rs/target/release/hampter-mqtt-broker.exe"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

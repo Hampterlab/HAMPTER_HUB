@@ -1,0 +1,46 @@
+# Local runtime state
+.hampter-hub/
+HAMPTER-CORE_SERVER-main/HAMPTER-CORE_SERVER-main/config/*.json
+
+# Rust / Tauri build outputs
+target/
+**/target/
+HAMPTER-HUB/src-tauri/target/
+
+# Node dependencies and caches
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# PlatformIO and embedded build outputs
+.pio/
+**/.pio/
+.sconsign*.db
+*.elf
+*.map
+*.bin
+*.hex
+
+# Python caches and virtual environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated/publish scratch directories
+_publish_hampter_device_sdk/
+
+# Local secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,49 @@
+[package]
+name = "hampter-core-rs"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["macros"] }
+chrono = { version = "0.4", features = ["serde"] }
+futures = "0.3"
+hex = "0.4"
+hmac = "0.12"
+rmcp = { version = "1.7.0", features = [
+    "server",
+    "macros",
+    "schemars",
+    "transport-streamable-http-server",
+] }
+rumqttc = { version = "0.24", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = "0.1"
+tokio-util = "0.7"
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "std"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "hampter-core-rs"
+path = "src/main.rs"
+
+[[bin]]
+name = "hampter-cli"
+path = "src/bin/hampter-cli.rs"
+
+[[bin]]
+name = "hampter"
+path = "src/bin/hampter.rs"
+
+[[bin]]
+name = "hampter-mqtt-broker"
+path = "src/bin/hampter-mqtt-broker.rs"

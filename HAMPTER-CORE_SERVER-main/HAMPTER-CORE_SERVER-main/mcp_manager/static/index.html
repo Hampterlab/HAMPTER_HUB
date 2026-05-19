@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAMPTER Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=20260519-prod-network">
+</head>
+
+<body>
+    <div class="app-frame">
+        <aside class="sidebar">
+            <div class="brand-lockup">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <div>
+                    <h1>HAMPTER</h1>
+                    <p>Hub</p>
+                </div>
+            </div>
+            <nav class="tabs sidebar-nav" aria-label="Primary">
+                <button class="tab active" onclick="switchTab('home')"><span class="nav-dot"></span>Home</button>
+                <button class="tab" onclick="switchTab('devices')"><span class="nav-dot"></span>Devices</button>
+                <button class="tab" onclick="switchTab('connect')"><span class="nav-dot"></span>Connect Device</button>
+                <button class="tab" onclick="switchTab('signals')"><span class="nav-dot"></span>Signals</button>
+                <button class="tab" onclick="switchTab('mcp')"><span class="nav-dot"></span>MCP Connections</button>
+                <button class="tab" onclick="switchTab('logs')"><span class="nav-dot"></span>Logs</button>
+                <button class="tab" onclick="switchTab('settings')"><span class="nav-dot"></span>Settings</button>
+            </nav>
+            <div class="sidebar-footer">
+                <span id="stream-status" class="stream-chip offline">Realtime disconnected</span>
+                <span id="dirty-indicator" class="dirty-chip">Unsaved changes</span>
+            </div>
+        </aside>
+
+        <div class="workbench">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <span id="top-hub-state" class="status-chip offline"><span class="led"></span>Starting</span>
+                    <span class="topbar-context">Device MQTT <strong id="top-lan-ip" class="mono">detecting</strong></span>
+                </div>
+                <div class="topbar-actions">
+                    <button class="btn btn-primary" onclick="switchTab('connect')">Connect Device</button>
+                </div>
+            </header>
+
+            <section id="alert" class="alert"></section>
+
+            <main class="main-panel">
+                <section id="tab-home" class="tab-content active">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Home</p>
+                            <h2>Hub Overview</h2>
+                        </div>
+                        <button class="btn" onclick="loadHomeData()">Refresh</button>
+                    </div>
+
+                    <section class="hero-status">
+                        <div class="hub-health-card">
+                            <div class="hub-health-top">
+                                <span class="brand-mark small" aria-hidden="true"></span>
+                                <span id="home-hub-copy">Local Hub running</span>
+                            </div>
+                            <strong id="hub-mqtt-host" class="mono">Detecting</strong>
+                            <div class="hub-health-meta">
+                                <span>MCP server <b id="home-bridge-status">-</b></span>
+                                <span>MQTT <b id="home-mqtt-status">-</b></span>
+                                <span>App <b id="home-app-status">-</b></span>
+                            </div>
+                            <div class="utility-hidden">
+                                <strong id="hub-lan-ip">Detecting</strong>
+                                <strong id="hub-mode">local-supervised</strong>
+                            </div>
+                        </div>
+                        <div class="summary-grid">
+                            <div class="stat-card"><div class="stat-value" id="home-devices">0</div><div class="stat-label">Devices</div></div>
+                            <div class="stat-card"><div class="stat-value" id="home-online">0</div><div class="stat-label">Online</div></div>
+                            <div class="stat-card"><div class="stat-value" id="home-needs-setup">0</div><div class="stat-label">Needs setup</div></div>
+                            <div class="stat-card"><div class="stat-value" id="home-offline">0</div><div class="stat-label">Offline/Stale</div></div>
+                        </div>
+                    </section>
+
+                    <section class="quick-actions compact-actions">
+                        <button class="quick-action" onclick="switchTab('connect')"><span>Connect Device</span><small>Find setup network</small></button>
+                        <button class="quick-action" onclick="switchTab('mcp')"><span>Connect Client</span><small>Claude, Codex, ChatGPT</small></button>
+                        <button class="quick-action" onclick="switchTab('signals')"><span>Signals</span><small>Manage routes</small></button>
+                        <button class="quick-action" onclick="switchTab('devices')"><span>Run Tool</span><small>Use announced tools</small></button>
+                    </section>
+
+                    <section class="section-grid two">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Attached Devices</h3>
+                                    <p>Live devices known to this Hub.</p>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div id="home-device-cards" class="friendly-device-grid">Loading devices...</div>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Active Routes</h3>
+                                    <p>Source to input delivery paths.</p>
+                                </div>
+                            </div>
+                            <div class="panel-body">
+                                <div id="home-compositions" class="composition-list">Loading routes...</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <details class="readiness-panel">
+                        <summary class="readiness-head">
+                            <h3>Readiness Checks</h3>
+                            <span id="beta-grade" class="state-pill off">checking</span>
+                        </summary>
+                        <div id="beta-readiness-list" class="readiness-list">Checking runtime...</div>
+                    </details>
+                </section>
+
+                <section id="tab-devices" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Devices</p>
+                            <h2>Device Inventory</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <input type="text" id="device-search" placeholder="Search device or tool" oninput="renderDevices()">
+                            <label class="checkbox-inline"><input type="checkbox" id="show-offline-devices" onchange="renderDevices()"> Show offline</label>
+                            <button class="btn" onclick="loadToolsData()">Refresh</button>
+                        </div>
+                    </div>
+                    <div id="devices-container" class="device-manager-grid">Loading devices...</div>
+                </section>
+
+                <section id="tab-connect" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Provisioning</p>
+                            <h2>Connect Device</h2>
+                        </div>
+                        <button class="btn" onclick="loadProvisioningData()">Scan</button>
+                    </div>
+                    <div class="provision-workspace">
+                        <section class="panel provision-primary">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Provision Device</h3>
+                                    <p>Send the current Hub MQTT target to the setup portal.</p>
+                                </div>
+                                <span id="prov-hub-target" class="state-pill warn mono">detecting</span>
+                            </div>
+                            <div class="panel-body form-stack">
+                                <label>Home Wi-Fi<select id="prov-wifi-profile" onchange="selectWifiProfile(this.value)"></select></label>
+                                <input type="hidden" id="prov-wifi-ssid">
+                                <div class="form-row">
+                                    <label>Device portal<input type="text" id="prov-device-url" value="http://192.168.4.1"></label>
+                                    <label>Device ID<input type="text" id="prov-device-id" placeholder="auto"></label>
+                                </div>
+                                <details class="manual-wifi">
+                                    <summary>Manual Wi-Fi</summary>
+                                    <label>SSID<input type="text" id="prov-manual-wifi-ssid" placeholder="Network name"></label>
+                                    <label>Password<input type="password" id="prov-wifi-password" placeholder="Only if not saved in Windows"></label>
+                                </details>
+                                <label class="checkbox-inline utility-hidden"><input type="checkbox" id="prov-use-saved-password" checked> Use saved Windows password</label>
+                                <input type="hidden" id="prov-device-ap">
+                                <input type="hidden" id="prov-mqtt-host">
+                                <input type="hidden" id="prov-mqtt-port">
+                                <div class="toolbar">
+                                    <button class="btn btn-primary" onclick="applyProvisioning()">Send & Reboot</button>
+                                    <button class="btn" onclick="buildProvisioningPlan()">Preview</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="provision-side">
+                            <section class="panel">
+                                <div class="panel-header">
+                                    <div>
+                                        <h3>Setup Networks</h3>
+                                        <p>Choose the device AP if it appears here.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <div id="provisioning-ap-list" class="setup-card-list">Scan for hampter_* setup networks.</div>
+                                </div>
+                            </section>
+                            <section class="panel">
+                                <div class="panel-header"><div><h3>Status</h3><p>Provisioning result and wait state.</p></div></div>
+                                <div class="panel-body">
+                                    <pre id="provisioning-plan" class="template-box">Ready.</pre>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                    <details class="advanced-block">
+                        <summary>USB serial candidates</summary>
+                        <div id="provisioning-serial-list" class="debug-list">Scan to discover USB serial devices.</div>
+                    </details>
+                </section>
+
+                <section id="tab-signals" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Signals</p>
+                            <h2>Signal Routing</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <input type="text" id="connections-search" placeholder="Search routes" oninput="renderConnections()">
+                            <button class="btn btn-secondary" onclick="showAddConnectionModal()">Add Connection</button>
+                            <button class="btn" onclick="loadSignalsData()">Refresh</button>
+                        </div>
+                    </div>
+
+                    <section class="signal-board">
+                        <div class="signal-column">
+                            <h3>Sources</h3>
+                            <div id="signal-sources" class="signal-list">Loading sources...</div>
+                        </div>
+                        <div class="signal-column">
+                            <h3>Inputs</h3>
+                            <div id="signal-variables" class="signal-list">Loading variables...</div>
+                        </div>
+                        <div class="signal-column">
+                            <h3>Effects</h3>
+                            <div id="signal-effects" class="signal-list">Loading effects...</div>
+                        </div>
+                    </section>
+
+                    <section class="mock-port-panel">
+                        <div class="mock-port-head">
+                            <div>
+                                <h3>Port Mocking</h3>
+                                <div id="mock-status" class="mock-status mono">mock/wave idle</div>
+                            </div>
+                            <div class="mock-actions">
+                                <button class="btn" onclick="startMockPort()">Start</button>
+                                <button class="btn btn-secondary" onclick="stopMockPort()">Stop</button>
+                                <button class="btn btn-secondary" onclick="connectMockPort()">Connect</button>
+                            </div>
+                        </div>
+                        <div class="mock-grid">
+                            <label>Port<input id="mock-port-name" type="text" value="wave"></label>
+                            <label>Mode<select id="mock-mode"><option value="triangle">Triangle</option><option value="sine">Sine</option><option value="square">Square</option></select></label>
+                            <label>Min<input id="mock-min" type="number" step="0.01" value="0"></label>
+                            <label>Max<input id="mock-max" type="number" step="0.01" value="4.18879"></label>
+                            <label>Period<input id="mock-period" type="number" min="0.2" step="0.1" value="5"></label>
+                            <label>Interval<input id="mock-interval" type="number" min="50" step="50" value="250"></label>
+                            <label class="mock-target">Target<select id="mock-target"></select></label>
+                            <div class="mock-emit">
+                                <button class="btn btn-secondary" onclick="emitMockValue('min')">Emit Min</button>
+                                <button class="btn btn-secondary" onclick="emitMockValue('max')">Emit Max</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Connections</h3>
+                                <p>Stored route, dispatch, device ack, and behavior state are tracked separately.</p>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div id="connections-list">Loading connections...</div>
+                        </div>
+                    </div>
+
+                    <details class="advanced-block">
+                        <summary>Routing matrix and debug path</summary>
+                        <div class="debug-path">
+                            <span>source received</span><span>route matched</span><span>transform result</span><span>MQTT publish</span><span>target ack</span><span>behavior active</span>
+                        </div>
+                        <div class="stats-grid" id="matrix-stats">
+                            <div class="stat-card"><div class="stat-value" id="stat-outports">0</div><div class="stat-label">OutPorts</div></div>
+                            <div class="stat-card"><div class="stat-value" id="stat-inports">0</div><div class="stat-label">InPorts</div></div>
+                            <div class="stat-card"><div class="stat-value" id="stat-connections">0</div><div class="stat-label">Connections</div></div>
+                        </div>
+                        <div class="matrix-wrap">
+                            <table class="matrix-table" id="routing-matrix"><thead><tr><th>OutPort / InPort</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </details>
+                </section>
+
+                <section id="tab-mcp" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">MCP Connections</p>
+                            <h2>Client Connections</h2>
+                        </div>
+                        <button class="btn" onclick="loadMcpConnections()">Refresh</button>
+                    </div>
+                    <div class="mcp-layout">
+                        <div id="mcp-connection-cards" class="mcp-rail">Loading MCP connection templates...</div>
+                        <div id="mcp-connection-detail" class="mcp-detail">Select a client.</div>
+                    </div>
+                    <details class="advanced-block">
+                        <summary>MCP tool preview</summary>
+                        <div class="toolbar">
+                            <button class="btn btn-secondary" onclick="showAddVirtualToolModal()">Add Virtual Tool</button>
+                            <button class="btn" onclick="loadVirtualToolsData()">Refresh</button>
+                        </div>
+                        <div id="virtual-tools-list">Loading virtual tools...</div>
+                    </details>
+                </section>
+
+                <section id="tab-logs" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Diagnostics</p>
+                            <h2>Logs</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <input type="number" id="port-debug-limit" min="10" max="500" step="10" value="50">
+                            <button class="btn" onclick="loadPortDebugData()">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="log-tabs">
+                        <span>Hub</span><span>MQTT</span><span>Bridge</span><span>MCP</span><span>Device events</span><span>Routing</span><span>Provisioning</span>
+                    </div>
+                    <div class="stats-grid" id="port-debug-stats">
+                        <div class="stat-card"><div class="stat-value" id="port-queued">0</div><div class="stat-label">Queued</div></div>
+                        <div class="stat-card"><div class="stat-value" id="port-processed">0</div><div class="stat-label">Processed</div></div>
+                        <div class="stat-card"><div class="stat-value" id="port-routed">0</div><div class="stat-label">Routed</div></div>
+                        <div class="stat-card"><div class="stat-value" id="port-dropped">0</div><div class="stat-label">Dropped</div></div>
+                    </div>
+                    <div class="port-debug-grid">
+                        <section class="debug-card">
+                            <div class="debug-card-head"><h3>Latest OutPorts</h3><span id="port-debug-out-count" class="debug-count">0</span></div>
+                            <div id="port-debug-outports" class="debug-list">Loading...</div>
+                        </section>
+                        <section class="debug-card">
+                            <div class="debug-card-head"><h3>InPort Dispatch</h3><span id="port-debug-in-count" class="debug-count">0</span></div>
+                            <div id="port-debug-inports" class="debug-list">Loading...</div>
+                        </section>
+                    </div>
+                    <section class="debug-card">
+                        <div class="debug-card-head"><h3>Recent Events</h3><span id="port-debug-event-count" class="debug-count">0</span></div>
+                        <div id="port-debug-events" class="debug-events">Loading...</div>
+                    </section>
+                </section>
+
+                <section id="tab-settings" class="tab-content">
+                    <div class="screen-head">
+                        <div>
+                            <p class="kicker">Settings</p>
+                            <h2>Settings</h2>
+                        </div>
+                    </div>
+                    <div class="settings-grid">
+                        <section class="panel">
+                            <div class="panel-header"><div><h3>General</h3><p>Startup and app feel.</p></div></div>
+                            <div class="panel-body settings-list">
+                                <label class="checkbox-inline"><input type="checkbox" disabled> Launch on startup</label>
+                                <label>Theme<select disabled><option>Hampter light</option></select></label>
+                                <label>Language<select disabled><option>English</option><option>Korean</option></select></label>
+                            </div>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-header"><div><h3>Network</h3><p>MQTT host and port fallback.</p></div></div>
+                            <div class="panel-body settings-list">
+                                <label>MQTT port<input type="number" value="1884" disabled></label>
+                                <label>Selected LAN IP<input id="settings-lan-ip" class="mono" disabled></label>
+                                <label class="checkbox-inline"><input type="checkbox" checked disabled> Allow fallback port</label>
+                            </div>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-header"><div><h3>MCP</h3><p>Local transports.</p></div></div>
+                            <div class="panel-body settings-list">
+                                <label class="checkbox-inline"><input type="checkbox" checked disabled> Streamable HTTP</label>
+                                <label class="checkbox-inline"><input type="checkbox" checked disabled> SSE</label>
+                                <label class="checkbox-inline"><input type="checkbox" disabled> STDIO wrapper</label>
+                            </div>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-header"><div><h3>Projection</h3><p>Local aliases for LLM visibility.</p></div></div>
+                            <div class="panel-body settings-list">
+                                <label class="checkbox-inline"><input type="checkbox" id="auto-enable-devices"> Auto-enable new devices</label>
+                                <label class="checkbox-inline"><input type="checkbox" id="auto-enable-tools"> Auto-enable new tools</label>
+                                <div class="toolbar">
+                                    <button class="btn btn-primary" onclick="saveProjectionConfig()">Save changes</button>
+                                    <button class="btn" onclick="reloadBridgeConfig()">Reload bridge config</button>
+                                    <button class="btn btn-danger" onclick="restartBridge()">Restart bridge</button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+            </main>
+
+            <details class="debug-drawer">
+                <summary>Debug drawer</summary>
+                <div class="drawer-grid">
+                    <section>
+                        <h3>Activity</h3>
+                        <ul id="activity-log" class="activity-log"></ul>
+                    </section>
+                    <section>
+                        <h3>Broker status</h3>
+                        <div class="live-stats">
+                            <div><span>Devices</span><strong id="live-devices">0</strong></div>
+                            <div><span>Online</span><strong id="live-online">0</strong></div>
+                            <div><span>Connections</span><strong id="live-connections">0</strong></div>
+                            <div><span>Visible tools</span><strong id="live-vtools">0</strong></div>
+                        </div>
+                    </section>
+                    <section>
+                        <h3>Raw API links</h3>
+                        <div class="raw-links">
+                            <a href="/api/hub/status" target="_blank">Hub status</a>
+                            <a href="/api/devices" target="_blank">Devices</a>
+                            <a href="/api/ports" target="_blank">Ports</a>
+                            <a href="/api/port-debug" target="_blank">Port debug</a>
+                        </div>
+                    </section>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div id="connection-modal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div class="modal-header" id="modal-title">Add Connection</div>
+            <div class="form-group"><label>Source (OutPort)</label><select id="modal-source"></select></div>
+            <div class="form-group"><label>Target (InPort)</label><select id="modal-target"></select></div>
+            <div class="form-row">
+                <div class="form-group"><label>Scale</label><input type="number" id="modal-scale" step="0.1" placeholder="2.0"></div>
+                <div class="form-group"><label>Offset</label><input type="number" id="modal-offset" step="0.1" placeholder="10"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Threshold</label><input type="number" id="modal-threshold" step="0.1" placeholder="5.0"></div>
+                <div class="form-group"><label>Enabled</label><select id="modal-enabled"><option value="true">Yes</option><option value="false">No</option></select></div>
+            </div>
+            <div class="form-group"><label>Description</label><input type="text" id="modal-description" placeholder="Optional description"></div>
+            <input type="hidden" id="modal-connection-id">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="saveConnection()">Save</button>
+                <button class="btn btn-danger" id="modal-delete-btn" style="display:none;" onclick="deleteConnection()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="virtual-tool-modal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeVirtualToolModal()">&times;</button>
+            <div class="modal-header" id="vt-modal-title">Add Virtual Tool</div>
+            <div class="form-group"><label>Name</label><input type="text" id="vt-modal-name" placeholder="broadcast_emotion" class="mono"></div>
+            <div class="form-group"><label>Description</label><input type="text" id="vt-modal-description" placeholder="What this virtual tool does"></div>
+            <div class="form-group">
+                <label>Bindings</label>
+                <div id="vt-bindings-list"></div>
+                <button class="btn btn-secondary" onclick="addVirtualToolBinding()">Add binding</button>
+            </div>
+            <input type="hidden" id="vt-modal-original-name">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="saveVirtualTool()">Save</button>
+                <button class="btn btn-danger" id="vt-modal-delete-btn" style="display:none;" onclick="deleteVirtualTool()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=20260519-prod-network"></script>
+</body>
+
+</html>

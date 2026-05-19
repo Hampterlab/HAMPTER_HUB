@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HAMPTER Hub</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, sans-serif;
+      color: #202421;
+      background: #eef1ed;
+    }
+    main {
+      width: min(520px, 90vw);
+      border: 1px solid #8fa097;
+      border-radius: 8px;
+      background: #fff;
+      padding: 24px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #2f7d68;
+    }
+    p {
+      color: #5d6862;
+    }
+    a {
+      color: #2f7d68;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HAMPTER Hub</h1>
+    <p id="status">Starting local broker, bridge, MCP server, and app UI.</p>
+    <p>Opening <code>http://127.0.0.1:8084</code> when ready.</p>
+    <p><a href="http://127.0.0.1:8084">Open Hub UI</a></p>
+  </main>
+  <script>
+    const target = "http://127.0.0.1:8084";
+    let attempts = 0;
+    async function waitForHub() {
+      attempts += 1;
+      document.getElementById("status").textContent = `Starting local services... (${attempts})`;
+      try {
+        const res = await fetch(`${target}/healthz`, { cache: "no-store" });
+        if (res.ok) {
+          location.href = target;
+          return;
+        }
+      } catch (_e) {
+        // Keep polling while the Rust supervisor starts sidecars.
+      }
+      setTimeout(waitForHub, 1000);
+    }
+    waitForHub();
+  </script>
+</body>
+</html>
